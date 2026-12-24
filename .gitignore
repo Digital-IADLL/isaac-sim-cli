@@ -37,6 +37,7 @@ id_rsa*
 *.log
 *.mp4
 !/media/pour-comparison.mp4
+!/media/pour-comparison-en.mp4
 *.mkv
 *.usd
 *.usda

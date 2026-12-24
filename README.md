@@ -1,87 +1,150 @@
 <h1 align="center">SimCtl</h1>
 
-<p align="center"><strong>让 AI 智能体操控 NVIDIA Isaac Sim，看它如何根据仿真结果改进下一次动作。</strong></p>
+<p align="center"><strong>English</strong> · <a href="README.zh-CN.md">简体中文</a></p>
+
+<p align="center"><strong>Watch an AI agent plan, test, and refine robot motion in NVIDIA Isaac Sim.</strong></p>
 
 <p align="center">
-  <a href="#start">快速开始</a> ·
-  <a href="实验操作手册.md">复现演示</a> ·
-  <a href="智能体使用指南.md">接入智能体</a> ·
-  <a href="技术方案.md">技术方案</a> ·
+  <a href="#start">Quick start</a> ·
+  <a href="#demo">Run the demo</a> ·
+  <a href="#agent">Connect an agent</a> ·
+  <a href="#modules">Architecture</a> ·
   <a href="LICENSE">MIT</a>
 </p>
 
-> “让机械臂把水倒进杯子，至少倒进 55%。先试 60°，没达标就根据壶里剩下的水再试一次。”
+> “Get at least 55% of the water into the cup. Start at 60°. If you fall short, check how much is left in the pot and try once more.”
 
-[![SimCtl 在 Isaac Sim 中完成两轮倒茶。左侧首轮 60°，归位入杯率 32.27%。右侧修订为 74°，归位入杯率 64.42%。](media/pour-preview.gif)](https://raw.githubusercontent.com/Digital-IADLL/isaac-sim-cli/main/media/pour-comparison.mp4)
+[![A Franka Panda pours water twice in Isaac Sim. The first pour at 60° leaves 32.27% in the cup. The second at 74° leaves 64.42%.](media/pour-preview-en.gif)](https://raw.githubusercontent.com/Digital-IADLL/isaac-sim-cli/main/media/pour-comparison-en.mp4)
 
-<p align="center"><a href="https://raw.githubusercontent.com/Digital-IADLL/isaac-sim-cli/main/media/pour-comparison.mp4"><strong>↓ 下载 34 秒完整对照视频（MP4 · 7.5 MB）</strong></a>　·　<a href="模型接口.md">查看模型与实测数据</a></p>
+<p align="center"><a href="https://raw.githubusercontent.com/Digital-IADLL/isaac-sim-cli/main/media/pour-comparison-en.mp4"><strong>↓ Download the 34-second comparison (MP4 · 5.3 MB)</strong></a> · <a href="模型接口.md">Model and measurements (中文)</a></p>
 
-**同一只壶，同一条路线。第二次，杯里的水接近翻倍。** 首轮结束时，3,443 个仿真粒子中有 2,332 个还在壶里。SimCtl 据此调整倾角目标，用 OSQP 重新求解，再让机械臂抓壶、绕柱、倾倒、归位。
+**The second pour put almost twice as much water in the cup.** The first attempt left 2,332 of the 3,443 simulated water particles in the teapot. SimCtl used that measurement to update its model, then solved for a new tilt angle with OSQP. The arm followed the same route around the post, this time tipping the pot to a target of 74°.
 
-| 这次实验 | 目标倾角 | 归位时杯内粒子 | 洒出粒子 | 归位窗口最低入杯率 |
+| Trial | Target tilt | Particles in cup | Spilled | Water retained in cup |
 | --- | ---: | ---: | ---: | ---: |
-| 首轮试倒 | 60° | 1,111 | 0 | 32.27% |
-| 调整后重试 | 74° | 2,218 | 4 | **64.42%** |
+| First pour | 60° | 1,111 | 0 | 32.27% |
+| After feedback | 74° | 2,218 | 4 | **64.42%** |
 
-动图取自两轮 Isaac Sim 视口实录，按动作阶段对齐并加速播放。入杯率取茶壶归位后稳定窗口中最低的杯内粒子占比。这组结果来自固定场景，粒子数不能直接换算成毫升。
+The preview shows two recorded Isaac Sim runs, sped up and aligned by motion phase. The score is the lowest fraction of particles in the cup across three samples after the robot puts the pot back. These counts describe this scene only and do not convert directly to milliliters.
 
-## 从一句话到一次可复核的实验
+## What can your agent do?
 
-SimCtl 把本机智能体和远端 Isaac Sim 连起来。你可以在控制机上发出任务，在仿真机上看到计划轨迹和实际动作，随时暂停或接管。控制机无需安装 Isaac Sim。
+SimCtl connects a local command-line agent to a remote Isaac Sim session over SSH. Watch the planned path and actual motion in the simulator, then pause or take control whenever you need to. Only the remote machine needs Isaac Sim.
 
-| 交给智能体的任务 | 你能看到什么 | 从哪里开始 |
+| Ask your agent | What you can observe | Guide in Chinese |
 | --- | --- | --- |
-| “先给我看搬运路线，等我确认再动。” | 目标位置、绕柱路线和待确认的动作。你可以逐段批准或驳回。 | [协作模式](实验操作手册.md) |
-| “方块滑了，找出原因再抓一次。” | 双指接触力、滑移量和重新计算的夹紧量。 | [自动修订](实验操作手册.md#modes) |
-| “搬到一半有障碍物移入，先停稳再绕开。” | 机械臂保持夹持，从实测停点重算剩余路线。 | [动态搬运](运行指南.md#loaded) |
-| “比较几条倒茶路线，再重跑表现最好的一条。” | 每轮的模型、预测、录像、评分和一次独立复验。 | [实验对照](实验操作手册.md#modes) |
+| “Show me the route and wait for approval.” | Inspect the destination and path around the post. Approve or reject each step. | [Step-by-step control](实验操作手册.md) |
+| “The block slipped. Find out why and try again.” | Compare finger contact forces, measured slip, and the revised grip setting. | [Automatic retry](实验操作手册.md#modes) |
+| “If the post moves into the path, stop and go around it.” | Watch the arm hold the block and replan from its measured stopping position. | [Dynamic obstacles](运行指南.md#loaded) |
+| “Compare pouring routes and repeat the best one.” | Review each model, prediction, recording, and score alongside a separate confirmation run. | [Experiments](实验操作手册.md#modes) |
 
 <a id="start"></a>
 
-## 快速开始
+## Quick start
 
-**先在本机试用 CLI。** 在 Windows x64 的 PowerShell 中运行以下命令。用 Python 3.11 或更高版本引导，下面以 `py -3.13` 为例。这一步下载锁定的本机依赖，列出可用实验，无需连接仿真机。
+**Try the CLI locally.** Open PowerShell on Windows x64 with Git and Python 3.11 or later. This example uses the Python 3.13 launcher. It downloads the pinned dependencies and lists the available experiments without connecting to a simulator.
 
 ```powershell
 git clone https://github.com/Digital-IADLL/isaac-sim-cli.git
 Set-Location -LiteralPath .\isaac-sim-cli
 py -3.13 -I -B -X utf8 .\scripts\prepare.py runtime solver video
-if ($LASTEXITCODE -ne 0) { throw '本机依赖未准备完成' }
+if ($LASTEXITCODE -ne 0) { throw 'Could not prepare the local dependencies.' }
 .\simctl.cmd --version
 .\simctl.cmd experiment list
 ```
 
-没有 Python 启动器时，使用[便携安装步骤](运行指南.md#portable-bootstrap)。
+You should see `0.8.4` and three tasks — `transfer`, `relay`, and `pour`. If you don't have the Python launcher, see the [portable setup instructions (中文)](运行指南.md#portable-bootstrap).
 
-**再连接仿真机。** 在已安装 Isaac Sim 的 Windows 主机上，按[部署与迁移说明](迁移说明.md)核对 SSH 身份和构建号，部署同一版本的服务及扩展。已有服务时，先只读检查现场。把 `isaac-lan` 换成你配置的 SSH 别名。
+**Connect the simulator.** Configure Windows OpenSSH for non-interactive key authentication, verify the host key, and replace `isaac-lan` with your SSH alias. Keep the same PowerShell session open for the next steps.
 
 ```powershell
 $env:SIMCTL_TARGET = 'isaac-lan'
+```
+
+<details>
+<summary><strong>First-time deployment on a Windows simulation host</strong></summary>
+
+Use a dedicated Windows 11 x64 host with Isaac Sim Full installed and a GPU that supports particle simulation. The default installation path is `C:\isaacsim`. Your SSH account needs permission to manage `C:\SimCtl`. Confirm the remote computer name independently, then run the read-only compatibility check.
+
+```powershell
+$python = '.\.runtime\python\python.exe'
+$expected = Read-Host 'Enter the verified computer name of the simulation host'
+if ([string]::IsNullOrWhiteSpace($expected)) { throw 'A verified host name is required.' }
+& $python -I -B -X utf8 .\scripts\deploy.py --target $env:SIMCTL_TARGET --expected-host $expected --check
+if ($LASTEXITCODE -ne 0) { throw 'Check the host, installation path, and Isaac Sim build.' }
+```
+
+Only proceed after the check succeeds. The next step installs the matching service and extension and prepares the Panda assets. For desktop mode, sign in to the remote Windows desktop with the same account you use for SSH.
+
+```powershell
+& $python -I -B -X utf8 .\scripts\deploy.py --target $env:SIMCTL_TARGET --expected-host $expected --franka
+if ($LASTEXITCODE -ne 0) { throw 'Deployment failed.' }
+.\simctl.cmd service start
+```
+
+For other installation paths or a host without a desktop, see the [deployment guide (中文)](迁移说明.md) and [headless setup (中文)](实验操作手册.md#headless).
+
+</details>
+
+If the service is already running, go straight to these read-only checks.
+
+```powershell
 .\simctl.cmd doctor --json
 .\simctl.cmd status --json
 ```
 
-**接入你自己的智能体。** 让能运行命令行的智能体阅读[调用指南](智能体使用指南.md)，先让它只观察。SimCtl 提供命令、状态、图像和动作回执，聊天模型由你选择。
+<a id="agent"></a>
 
-> “先告诉我当前场景、机械臂状态和控制权归属。如果有可用视口，给我看画面。先别移动，也别复位。”
+## Connect an agent
 
-准备好后，按[实验操作手册](实验操作手册.md)运行第一个任务。要复现开头的倒茶过程，选择 `pour` 工作台和两轮自动模式，使用 `--probe --goal 0.55 --trials 2`。复位与执行条件见[完整命令](实验操作手册.md#modes)。
+Use any AI agent that can run shell commands. SimCtl provides JSON responses, screenshots, a live viewport stream, and a record of each action. You choose the language model. Give it the [agent guide (中文)](智能体使用指南.md) and start with an observation request.
+
+> “Tell me which scene is open, what the arm is doing, and who has control. Show me the viewport if available. Don't move anything or reset the scene.”
+
+<a id="demo"></a>
+
+## Run the pouring demo
+
+<details>
+<summary><strong>Record up to two attempts and verify the result</strong></summary>
+
+Use a dedicated, idle simulation host with a working viewport. This example moves the simulated arm and allows **one reset between trials**. If someone else is working in the simulator, keep the session intact. Starting an existing scene can resume its previous state.
+
+```powershell
+.\simctl.cmd session start --scene pour --wait 300
+if ($LASTEXITCODE -ne 0) { throw 'Could not start the pouring scene.' }
+$s = (.\simctl.cmd --json status | ConvertFrom-Json).result
+if ($s.state -ne 'ready' -or $s.scene -ne 'pour' -or !$s.instance_id -or
+    $s.view.timeline -ne 'paused' -or $s.view.physics_step -ne 120 -or !$s.view.scene_valid -or
+    $s.pending -or $s.study -or $s.streams -or $s.view.manual -or $s.view.preview_id) {
+    throw 'Inspect the session. The pouring scene must be at its paused starting state.'
+}
+$d = ".out\pour-$(Get-Date -Format yyyyMMdd-HHmmss)"
+.\simctl.cmd experiment run pour --if-instance $s.instance_id --mode auto --probe --goal 0.55 --trials 2 --allow-reset --video --dir $d
+if (Test-Path -LiteralPath (Join-Path $d 'SHA256SUMS')) {
+    .\simctl.cmd experiment verify --dir $d
+}
+```
+
+`--probe` starts at 60°. If the first pour misses the goal, SimCtl uses the measured residual water and spillage to revise the next attempt. Inspect the saved run in `$d`. Verification checks the evidence independently of whether the experiment reached 55%. See the [experiment guide (中文)](实验操作手册.md#modes) for the full workflow.
+
+</details>
 
 <a id="modules"></a>
 
-## 一个仓库，两端协作
+## One repository, two machines
 
-| 组件 | 职责 |
+| Component | Role |
 | --- | --- |
-| [本机 CLI](simctl/) · [入口](simctl.cmd) | 通过 SSH 发送命令，返回 JSON、截图和实时视口画面。 |
-| [远端服务](simhost/) · [Isaac Sim 扩展](robotsimulation.simctl/) | 维持仿真会话，在物理步内执行和监测动作，提供暂停与人工接管。 |
-| [几何](geometry/) · [规划](planning/) · [求解](solvers/) | 把结构化模型交给 HiGHS 或 OSQP，规划关节、末端和夹爪动作。 |
-| [实验](experiments/) · [独立验收](validation/) | 记录提案和实测数据，分别复核模型、求解结果和物理动作。 |
+| [Local CLI](simctl/) · [Launcher](simctl.cmd) | Sends commands over SSH and returns JSON, screenshots, and live video. |
+| [Remote service](simhost/) · [Isaac Sim extension](robotsimulation.simctl/) | Maintains the session, monitors motion at each physics step, and handles pause and manual takeover. |
+| [Geometry](geometry/) · [Planning](planning/) · [Solvers](solvers/) | Plans joint, end-effector, and gripper motion using structured models and HiGHS or OSQP. |
+| [Experiments](experiments/) · [Validation](validation/) | Records proposals and measurements, then checks the model, numerical solution, and simulated motion separately. |
 
-[九个操作示例](运行指南.md) · [夹持模型](experiments/夹持样例.json) · [倒茶模型](experiments/倒茶样例.json) · [无窗口运行](实验操作手册.md#headless) · [架构与版本适配](技术方案.md#versions)
+Explore the [grip model](experiments/夹持样例.json) and [pouring model](experiments/倒茶样例.json). The [nine worked examples](运行指南.md), [model reference](模型接口.md), and [architecture and version support](技术方案.md#versions) are in Chinese.
 
-## 版本与许可
+## Compatibility and license
 
-**SimCtl 0.8.4** 已在两台有线直连的 Windows 电脑上验证，仿真端使用 Isaac Sim Full `6.3.0-rc.22+release.62219.24a273b0.gl`。目前支持预设的方块、Franka Panda 和茶壶工作台。异地链路、其他构建和真实机械臂尚未验证。
+We tested **SimCtl 0.8.4** on two Windows machines connected by Ethernet, with Isaac Sim Full `6.3.0-rc.22+release.62219.24a273b0.gl` on the simulation host. This release supports predefined scenes with blocks, a Franka Panda arm, and a teapot. Off-site connections, other Isaac Sim builds, and physical robots remain untested.
 
-SimCtl 自有代码采用 [MIT 许可证](LICENSE)。本项目独立开发，仓库不包含 NVIDIA Isaac Sim、Omniverse Kit SDK、机器人资产或第三方运行时。Isaac Sim 官方仓库源码采用 Apache-2.0，Kit 和资产另有许可，详见 [NVIDIA 许可说明](https://docs.isaacsim.omniverse.nvidia.com/6.3.0/common/licenses-isaac-sim.html)。
+SimCtl is an independent project released under the [MIT License](LICENSE). This repository excludes NVIDIA Isaac Sim, the Omniverse Kit SDK, robot assets, and third-party runtimes. NVIDIA publishes the Isaac Sim source under Apache-2.0. Kit and assets have [separate license terms](https://docs.isaacsim.omniverse.nvidia.com/6.3.0/common/licenses-isaac-sim.html).
