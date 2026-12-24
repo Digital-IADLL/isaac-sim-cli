@@ -14,7 +14,7 @@
 
 [![SimCtl 在 Isaac Sim 中完成两轮倒茶。左侧首轮 60°，归位入杯率 32.27%。右侧修订为 74°，归位入杯率 64.42%。](media/pour-preview.gif)](https://raw.githubusercontent.com/Digital-IADLL/isaac-sim-cli/main/media/pour-comparison.mp4)
 
-<p align="center"><a href="https://raw.githubusercontent.com/Digital-IADLL/isaac-sim-cli/main/media/pour-comparison.mp4"><strong>▶ 观看 34 秒完整对照</strong></a>　·　<a href="模型接口.md">查看模型与实测数据</a></p>
+<p align="center"><a href="https://raw.githubusercontent.com/Digital-IADLL/isaac-sim-cli/main/media/pour-comparison.mp4"><strong>↓ 下载 34 秒完整对照视频（MP4 · 7.5 MB）</strong></a>　·　<a href="模型接口.md">查看模型与实测数据</a></p>
 
 **同一只壶，同一条路线。第二次，杯里的水接近翻倍。** 首轮结束时，3,443 个仿真粒子中有 2,332 个还在壶里。SimCtl 据此调整倾角目标，用 OSQP 重新求解，再让机械臂抓壶、绕柱、倾倒、归位。
 
@@ -23,7 +23,7 @@
 | 首轮试倒 | 60° | 1,111 | 0 | 32.27% |
 | 调整后重试 | 74° | 2,218 | 4 | **64.42%** |
 
-动图加速展示两轮真实仿真，按动作阶段对齐。入杯率取茶壶归位后稳定窗口中最低的杯内粒子占比。这组结果来自固定场景，粒子数不能直接换算成毫升。
+动图取自两轮 Isaac Sim 视口实录，按动作阶段对齐并加速播放。入杯率取茶壶归位后稳定窗口中最低的杯内粒子占比。这组结果来自固定场景，粒子数不能直接换算成毫升。
 
 ## 从一句话到一次可复核的实验
 
