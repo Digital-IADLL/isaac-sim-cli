@@ -1,0 +1,42 @@
+{
+  "schema": "simctl.model/1",
+  "name": "方块夹紧试验",
+  "revision": 1,
+  "assumptions": [
+    "两指相对压缩距离为米，执行器只能取整毫米"
+  ],
+  "variables": {
+    "compression": {
+      "unit": "m",
+      "frame": "panda_hand",
+      "lower": 0.001,
+      "upper": 0.006,
+      "source": "指垫允许的形变量"
+    }
+  },
+  "constraints": [
+    {
+      "name": "limit",
+      "terms": {
+        "compression": 1
+      },
+      "unit": "m",
+      "frame": "panda_hand",
+      "lower": 0.003,
+      "upper": null
+    }
+  ],
+  "losses": [
+    {
+      "name": "effort",
+      "terms": {
+        "compression": 1
+      },
+      "unit": "m",
+      "frame": "panda_hand",
+      "kind": "min",
+      "weight": 1,
+      "scale": 0.01
+    }
+  ]
+}

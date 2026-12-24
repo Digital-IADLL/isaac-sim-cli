@@ -1,0 +1,53 @@
+{
+  "schema": "simctl.model/1",
+  "name": "壶嘴位置与倾角",
+  "revision": 2,
+  "assumptions": [
+    "固定水量、相同杯口及抓取姿态",
+    "偏移是世界 X 轴相对实测杯心的米数",
+    "残留占主导时，局部增加一度预计多倒出 0.025，需用实测反驳或更新"
+  ],
+  "variables": {
+    "offset": {
+      "frame": "world",
+      "lower": -0.042,
+      "source": "世界系杯心 x=0.55 m",
+      "unit": "m",
+      "upper": 0.022
+    },
+    "tilt": {
+      "frame": "world",
+      "lower": 1.0471975511965976,
+      "source": "受控茶具绕世界 Y 轴倾倒角",
+      "unit": "rad",
+      "upper": 1.361356816555577
+    }
+  },
+  "constraints": [],
+  "losses": [
+    {
+      "frame": "world",
+      "kind": "target",
+      "name": "aim",
+      "scale": 0.06,
+      "target": -0.025,
+      "terms": {
+        "offset": 1.0
+      },
+      "unit": "m",
+      "weight": 1.0
+    },
+    {
+      "frame": "world",
+      "kind": "target",
+      "name": "pitch",
+      "scale": 0.17453292519943295,
+      "target": 1.2915436464758039,
+      "terms": {
+        "tilt": 1.0
+      },
+      "unit": "rad",
+      "weight": 1.0
+    }
+  ]
+}

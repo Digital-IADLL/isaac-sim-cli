@@ -1,0 +1,46 @@
+# 本机运行时和实验输出不属于源码
+.runtime/
+.out/
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# 本机测试、实验复核和维护记录保留在工作区，日常提交不带出这些资料。
+/tests/
+/setup-logs/
+开发日志.md
+/阶段验收.md
+/本机复核.md
+
+# 私有环境配置、连接凭据及编辑器状态
+.env
+.env.*
+!.env.example
+.ssh/
+id_ed25519*
+id_rsa*
+*.key
+*.pem
+*.ppk
+*.p12
+*.pfx
+*.local.json
+.vscode/
+.idea/
+
+# 本地打包、诊断、录像和仿真资产。依赖清单及可编辑的模型样例仍参与版本管理。
+*.zip
+*.whl
+*.log
+*.mp4
+!/media/pour-comparison.mp4
+*.mkv
+*.usd
+*.usda
+*.usdc
+*.usdz
+Thumbs.db
+.DS_Store

@@ -1,0 +1,25 @@
+[package]
+version = "0.8.4"
+title = "SimCtl • Remote simulation"
+category = "Simulation"
+description = "Scoped, authenticated control of isolated Panda tasks, dynamic obstacles and PBD pouring studies."
+
+[core]
+reloadable = false
+order = 350
+
+[dependencies]
+"omni.timeline" = {}
+"omni.usd" = {}
+"omni.ui" = {}
+"omni.kit.viewport.utility" = {}
+"omni.kit.pip_archive" = {}
+"omni.kit.renderer.capture" = {}
+"isaacsim.core.simulation_manager" = {}
+"omni.physics.stageupdate" = {}
+"omni.physx.tensors" = {}
+"isaacsim.util.debug_draw" = {}
+"isaacsim.robot_motion.cumotion" = { optional = true }
+
+[[python.module]]
+name = "simctl_bridge"

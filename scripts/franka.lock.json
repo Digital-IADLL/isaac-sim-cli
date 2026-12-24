@@ -1,0 +1,97 @@
+{
+  "origin": "https://omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/6.3/Isaac/Robots_Multiphysics/FrankaRobotics/FrankaPanda/franka",
+  "files": {
+    "franka.usda": {
+      "size": 13057,
+      "sha256": "cbdbfc4481e0420aa30c2e57c39cce91006cb29b93bc2e06becaf4304c20ea30"
+    },
+    "payloads/base.usda": {
+      "size": 17896,
+      "sha256": "4f11962303b3323d8818bae8af0edecfca0b766339db252d57f6eb719cda8fad"
+    },
+    "payloads/Gripper/default.usda": {
+      "size": 2601,
+      "sha256": "028f111beb72f2b6b8297b7cf0a5900f400fe1be5aa3d2b23a3106346e17e97f"
+    },
+    "payloads/Mesh/performance.usda": {
+      "size": 3550,
+      "sha256": "142b41fe00c26fc22c8798bce57bf19c263d025dcd411c78a16573c2eab6ed79"
+    },
+    "payloads/Physics/physx.usda": {
+      "size": 6469,
+      "sha256": "8a2c85ea0b78eac08f20e78f5842a8ffe8c66920c7473f46336c41391300262b"
+    },
+    "payloads/robot.usda": {
+      "size": 13084,
+      "sha256": "e6abb5084e8697ea16d55ea6c00bcfab10e099ea4d58ed9242dfbd4686e4081c"
+    },
+    "payloads/Physics/physics.usda": {
+      "size": 20426,
+      "sha256": "a65ed54e2471b6c2165871d592b573393d8c4db0191e8397c5748aa4a14a02af"
+    },
+    "payloads/instances.usda": {
+      "size": 3965983,
+      "sha256": "9273c10ec40e9d15b82936783260fa21eb410e47f6a0fcc6730c459a22dd6fee"
+    },
+    "payloads/materials.usda": {
+      "size": 24940,
+      "sha256": "504ab96ec32f472cb901d2a6b71401d9de33ca3e6dd027a0da41dd71c6986757"
+    },
+    "payloads/geometries.usd": {
+      "size": 6057126,
+      "sha256": "2e1a67847b54363d0741194311583e82ae9c12be1b7e3a4d22d481d94dc917b9"
+    },
+    "payloads/Mesh/dependencies/panda_link0.usd": {
+      "size": 2155014,
+      "sha256": "3fb1c74b85e71829e480113f14fb863e850abb2d7f9efaa599bc663905ebc243"
+    },
+    "payloads/Mesh/dependencies/panda_link1.usd": {
+      "size": 502651,
+      "sha256": "7464062045e5412d6c469f26901fcae2fae51694f42ae9a2115bffa321632541"
+    },
+    "payloads/Mesh/dependencies/panda_link2.usd": {
+      "size": 502638,
+      "sha256": "dc40ae399a306635c7869cfbcae1df61cdd1b3e05d49be5d0b61d76c9d70ac2d"
+    },
+    "payloads/Mesh/dependencies/panda_link3.usd": {
+      "size": 868524,
+      "sha256": "a490df8f8158b91c2643b4a115a0d067f5978ce3b0c2c39f130756b583d36913"
+    },
+    "payloads/Mesh/dependencies/panda_link4.usd": {
+      "size": 868525,
+      "sha256": "4e7688d8d0dee4ef38ff3688e2563ebedb476b4f66b60a4545319d26946518de"
+    },
+    "payloads/Mesh/dependencies/panda_link5.usd": {
+      "size": 779874,
+      "sha256": "15c529c7e7da8de3f546b1b9d09c8f5c4254026c968bfe8cf6591ba0caa3bfb9"
+    },
+    "payloads/Mesh/dependencies/panda_link6.usd": {
+      "size": 2273545,
+      "sha256": "a2a99edc00cb320f140c825315ebe19c9f1dfa239fe9851e9e7e81a99422c688"
+    },
+    "payloads/Mesh/dependencies/panda_link7.usd": {
+      "size": 1255525,
+      "sha256": "097bdb723127c23645aca23527d7b6cce645098f3cbe2a3de203d43c391c927e"
+    },
+    "payloads/Gripper/dependencies/panda_hand.usd": {
+      "size": 688055,
+      "sha256": "fc0a099f0323cdede8b297dd78130d475b6be6a61cb21f15c92195899f68a063"
+    },
+    "payloads/Gripper/dependencies/panda_leftfinger.usd": {
+      "size": 74145,
+      "sha256": "de5b87c24092a486c68275313b8db7d494f4dc8fafd0a6173d2a2a08422683e3"
+    },
+    "payloads/Gripper/dependencies/panda_rightfinger.usd": {
+      "size": 71432,
+      "sha256": "d3d247f09de7ae8bfcf1d51bee9d9bcfa0fed0c1fddcae35ecdcb0c386ecdf46"
+    },
+    "payloads/Mesh/dependencies/Materials.usd": {
+      "size": 4696,
+      "sha256": "163ad21137370dfa8f8fda6337fa5a84aab3b7dbcdd134c91792239272c33691"
+    },
+    "payloads/Gripper/dependencies/Materials_4.usd": {
+      "size": 7769,
+      "sha256": "0dca4734dfb569af7c6f9f33128ffeb607825dae1f05c3481ebd27bde0798186"
+    }
+  }
+}

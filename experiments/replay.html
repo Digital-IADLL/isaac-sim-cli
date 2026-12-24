@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' file:; media-src 'self' file:">
+<title>SimCtl · 实验回放</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.6 "Microsoft YaHei UI","PingFang SC",sans-serif;background:#f3f6f8;color:#182e3a;font-variant-numeric:tabular-nums}
+main{max-width:1380px;margin:auto;padding:26px 32px}
+header,.bar,.legend,#summary{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header,.spread{justify-content:space-between}
+h1{font-size:29px;line-height:1.25;margin:4px 0}h2{font-size:16px;margin:0}h3{font-size:14px;margin:12px 0 2px}
+small,#state,.muted{color:#536979}small{font-size:13px}.caps{color:#046462;font-weight:bold;letter-spacing:2px}
+button,select,a{font:inherit;color:#154a64}
+button,select{border:1px solid #c8d6de;border-radius:7px;padding:6px 13px;background:white;cursor:pointer}
+button[aria-selected=true],#play{background:#12475b;color:#fff;border-color:#12475b}
+button:hover{border-color:#137899}button:focus-visible,a:focus-visible{outline:3px solid #ce8b15}
+nav{display:flex;gap:9px;overflow:auto;padding:14px 0}nav button{white-space:nowrap;text-align:left}
+nav small{display:block;color:inherit;opacity:.92}
+.grid{display:grid;grid-template-columns:1.1fr 1fr;gap:15px}
+.box{background:white;border-radius:12px;border:1px solid #dce5e9;padding:18px 20px;min-width:0}
+.wide{grid-column:1/-1}
+.media{background:#142531;margin:12px 0 8px;border-radius:8px;overflow:hidden;aspect-ratio:16/9;display:grid;place-items:center;color:#c0cdd6}
+img,video{width:100%;height:100%;min-height:0;object-fit:contain}
+.legend{font-size:13px;gap:10px;margin:8px 0}
+.dot:before{content:"";display:inline-block;background:var(--c);width:10px;height:10px;border-radius:50%;margin-right:5px}
+input{min-width:96px;flex:1;accent-color:#16667a}
+canvas{width:100%;display:block}#map{height:302px}#curve{height:152px;cursor:crosshair;touch-action:pan-y}
+#summary{background:#e1eeed;border-left:4px solid #167b72;padding:11px 17px;margin:14px 0 0;overflow-wrap:anywhere}
+#summary.failed{background:#faf0df;border-color:#ac681f}
+#phase{font-weight:600}#note{margin:5px 0 12px}
+#stats{display:flex;flex-wrap:wrap;gap:12px 25px;margin:10px 0 0;font-size:13px;color:#506879}
+#stats b{display:block;font-size:21px;line-height:1.3;color:#182e3a}
+#clock{min-width:149px;text-align:right}
+#water{color:#066b80}#prediction:empty,#water:empty{display:none}
+footer{margin:18px 0;color:#5c6b74;font-size:13px;overflow-wrap:anywhere}
+details{margin-top:12px}pre{white-space:pre-wrap;word-break:break-all;color:#4c6070}
+a{text-underline-offset:4px}summary{cursor:pointer;color:#184e63}
+@media(max-width:890px){main{padding:15px}.grid{grid-template-columns:minmax(0,1fr)}.box{padding:15px}
+#map{height:262px}h1{font-size:24px}.bar{gap:10px}#seek{flex:1 1 65%}#clock{text-align:left}#stats b{font-size:18px}}
+</style>
+</head>
+<body>
+<main>
+<header><div><small class="caps">SIMCTL　/　实验回放</small><h1 id="title"></h1></div><div id="state"></div></header>
+<div id="summary"></div>
+<nav id="tabs" aria-label="选择轮次和动作段"></nav>
+<section id="empty" class="box" hidden></section>
+<div id="viewer" class="grid">
+<section class="box">
+<div class="bar spread"><h2>仿真视口</h2><small id="mediaNote"></small></div>
+<div class="media" id="media"></div>
+<div class="bar"><a id="raw">物理回执</a><a id="model">候选模型</a><small id="videoNote"></small></div>
+<div id="stats"></div>
+</section>
+<section class="box">
+<div class="bar spread"><h2>手掌与负载轨迹</h2>
+<select id="plane" aria-label="轨迹投影"><option>俯视　X / Y</option><option>侧视　Y / Z</option><option>正视　X / Z</option></select></div>
+<div class="legend"><span class="dot" style="--c:#bb690f">手掌参考</span><span class="dot" style="--c:#1377ad">手掌实测</span>
+<span class="dot" style="--c:#008569">负载实测</span><span class="dot" style="--c:#933952">障碍物投影</span>
+<small>世界系 · 米</small></div>
+<canvas id="map" aria-label="机械臂与负载的实测轨迹"></canvas>
+<div id="phase"></div><div class="muted" id="position"></div><div id="water"></div>
+</section>
+<section class="box wide">
+<div class="bar"><h2>按仿真时间浏览</h2>
+<select id="signal" aria-label="曲线">
+<option>负载原点高度（毫米）</option><option>关节指令与实测最大差值（度）</option><option>手掌参考误差（毫米）</option>
+<option>负载倾角（度）</option><option>双指开度（毫米）</option></select>
+<small>点击曲线定位，滑块支持方向键逐点查看</small></div>
+<canvas id="curve" aria-label="选中观测量的时序曲线"></canvas>
+<div class="bar"><button id="play">播放</button>
+<input id="seek" type="range" min="0" step="1" value="0" aria-label="控制采样步"><output id="clock"></output>
+<select id="speed" aria-label="播放速度"><option>0.25</option><option selected>1</option><option>2</option><option>4</option></select> 倍</div>
+</section>
+<section class="box wide">
+<h2 id="change"></h2><p id="note"></p><div id="prediction"></div><div id="extra" class="muted"></div>
+<details><summary>本轮模型、参数和验收读数</summary><pre id="details"></pre></details>
+</section>
+</div>
+<footer id="source"></footer>
+</main>
+<script id="record" type="application/json">__SIMCTL_DATA__</script>
+<script>
+const $=id=>document.getElementById(id)
+const {meta,report,items}=JSON.parse($('record').textContent)
+const policy=meta.policy,rule=policy.rule
+const txt=(id,v)=>$(id).textContent=v
+const val=n=>n==null?'未达标':rule.unit==='m'?(n*1000).toFixed(2)+' mm':(n*100).toFixed(2)+'%'
+const words={collaborative:'协作',auto:'自动',experiment:'对照实验',achieved:'达到目标',verified:'复验通过',
+ trial_limit:'轮次耗尽',no_improvement:'连续未改善',repeat_below_goal:'复验未达目标',WALL_BUDGET:'总时间耗尽',
+ ATTEMPT_BUDGET:'单轮时间耗尽',halted:'保护停止',SLIP_STOP:'夹持滑移',LOAD_INTERRUPTED:'带载停车',
+ CUP_FRACTION_LOW:'入杯不足',MODEL_INFEASIBLE:'模型无解',ROUNDING_VIOLATION:'执行精度不足',PAUSED:'已暂停',passed:'通过'}
+const phase={grasp:'夹持',clear:'让位',approach:'接近',descend:'下降',close:'合拢',lift:'抬升',outbound:'去程',
+ align:'对准',tilt:'倾转',pour:'倾倒',upright:'回正',raise:'抬高',return:'返程',lower:'放下',release:'松开',
+ retreat:'撤离',settle:'静置',carry:'搬运',carry_hold:'保持',carry_in:'向内绕行',carry_out:'向外绕行'}
+const best=report.trials[report.best_attempt-1], passed=report.verdict==='passed'
+txt('title',rule.title)
+document.title=rule.title+' · SimCtl 实验回放'
+txt('state',words[report.mode]+'　/　'+(words[report.reason]||report.reason)+'　/　'+report.trials.length+' 轮')
+txt('summary',(best?'选中第 '+report.best_attempt+' 轮，主指标 '+val(best.score)+'。同参数达标 '+
+ report.best_series.succeeded+' / '+report.best_series.count+' 次。':'没有可行候选。')+
+ ' 目标'+(rule.direction==='max'?'至少 ':'至多 ')+val(policy.settings.goal)+'。'+(passed?'任务通过。':'任务未通过。'))
+$('summary').classList.toggle('failed',!passed)
+txt('source',meta.id+' · '+meta.build+' · '+meta.display+' · '+meta.release+
+ '　|　轨迹来自控制周期末的实测值。录像使用呈现时间对照采集步区间，无法保证逐步同步。投影视图未显示深度，碰撞结论请查物理回执。')
+let item,frames,series=[],current=0,playing=false,stamp=0,base=0,media=null,animation=0
+function canvas(id){
+ const el=$(id),w=el.clientWidth,h=el.clientHeight,k=window.devicePixelRatio||1
+ el.width=w*k;el.height=h*k
+ const c=el.getContext('2d')
+ c.scale(k,k);c.font='12px Consolas, monospace';c.lineCap='round';c.lineJoin='round'
+ return [c,w,h]
+}
+function path(c,points,color,width){
+ if(!points.length)return
+ c.beginPath()
+ points.forEach(([x,y],j)=>j?c.lineTo(x,y):c.moveTo(x,y))
+ c.lineWidth=width;c.strokeStyle=color;c.stroke()
+}
+function mark(c,p,color,r=5){c.beginPath();c.arc(...p,r,0,2*Math.PI);c.fillStyle=color;c.fill()}
+// 三个正交投影共享同一米制比例。障碍物和杯子只读本次轨迹里的位置与尺寸。
+function drawMap(f){
+ // 播放和拖动期间，隐藏的布局或很窄的分栏可能比坐标轴留白还小。
+ // 此时不清空上次画面，也不将负比例传给 arc，等布局恢复后按最新物理步补画。
+ if($('map').clientWidth<=56||$('map').clientHeight<=40)return
+ const [c,w,h]=canvas('map')
+ const [a,b]=[[0,1],[1,2],[0,2]][$('plane').selectedIndex]
+ const lo=[.1,-.4,0],hi=[.8,.4,.6]
+ const m=Math.min((w-56)/(hi[a]-lo[a]),(h-40)/(hi[b]-lo[b]))
+ const cx=(hi[a]+lo[a])/2,cy=(hi[b]+lo[b])/2
+ const x=t=>w/2+7+(t-cx)*m, y=t=>h/2-6-(t-cy)*m
+ const xy=p=>[x(p[a]),y(p[b])]
+ c.fillStyle='#5c7185';c.textAlign='center'
+ for(let j=Math.round(lo[a]*10);j<=hi[a]*10;j++){
+  let t=j/10
+  path(c,[[x(t),y(lo[b])],[x(t),y(hi[b])]],'#e6edf0',1)
+  c.fillText(t.toFixed(1),x(t),y(lo[b])+18)
+ }
+ for(let j=Math.round(lo[b]*10);j<=hi[b]*10;j++){
+  let t=j/10
+  path(c,[[x(lo[a]),y(t)],[x(hi[a]),y(t)]],'#e6edf0',1)
+  c.fillText(t.toFixed(1),x(lo[a])-20,y(t)+4)
+ }
+ c.save();c.beginPath();c.rect(x(lo[a]),y(hi[b]),(hi[a]-lo[a])*m,(hi[b]-lo[b])*m);c.clip()
+ if(item.cup){
+  const pos=item.cup.position_m,r=item.cup.radius_m
+  c.fillStyle='#cbe9ed';c.strokeStyle='#63a3aa';c.beginPath()
+  if(b===1)c.arc(...xy(pos),r*m,0,2*Math.PI)
+  else c.rect(x(pos[a]-r),y(pos[2]+item.cup.height_m),2*r*m,item.cup.height_m*m)
+  c.fill();c.stroke()
+ }
+ if(item.target && b===1){
+  c.strokeStyle='#2e9476';c.lineWidth=1.3;c.beginPath();c.arc(...xy(item.target),.012*m,0,2*Math.PI);c.stroke()
+ }
+ if(f[7] && f[7][1]>=lo[1]){
+  const sz=item.post,pos=f[7]
+  c.fillStyle='#f3d8df';c.strokeStyle='#933952';c.lineWidth=1.4
+  c.beginPath();c.rect(x(pos[a]-sz[a]/2),y(pos[b]+sz[b]/2),sz[a]*m,sz[b]*m);c.fill();c.stroke()
+ }
+ c.setLineDash([4,5]);path(c,frames.filter(v=>v[2]).map(v=>xy(v[2])),'#bb690f',2);c.setLineDash([])
+ for(let k of [3,4]){
+  const color=k===3?'#1377ad':'#008569'
+  path(c,frames.slice(0,current+1).map(v=>xy(v[k])),color,2.3);mark(c,xy(f[k]),color)
+ }
+ c.restore()
+}
+function draw(){
+ if(!item)return
+ const f=frames[current]
+ drawMap(f)
+ txt('phase',(phase[f[1]]||f[1])+'　·　物理步 '+f[0]+'　·　倾角 '+f[8].toFixed(1)+'°')
+ txt('position','负载 XYZ　'+f[4].map(x=>x.toFixed(3)).join(' / ')+' m')
+ const water=item.water.filter(v=>v.step<=f[0]).at(-1)
+ txt('water',water?'第 '+water.step+' 步粒子采样，杯内 '+water.cup+'，壶内 '+water.pot+'，洒出 '+water.spilled+
+  '，在途 '+water.transit+'，未归类 '+water.unknown:'')
+ $('seek').value=current
+ txt('clock',((f[0]-item.start)/item.hz).toFixed(2)+' / '+((frames.at(-1)[0]-item.start)/item.hz).toFixed(2)+' 秒')
+ if($('curve').clientWidth<=62||$('curve').clientHeight<=32)return
+ const [c,w,h]=canvas('curve')
+ const max=Math.max(.1,...series)*1.1,min=Math.min(0,...series)
+ const x=i=>48+(w-62)*i/Math.max(1,series.length-1),y=a=>h-18-(a-min)*(h-32)/(max-min)
+ c.fillStyle='#577180';c.textAlign='right'
+ for(let i=0;i<=4;i++){
+  const v=min+i*(max-min)/4
+  path(c,[[45,y(v)],[w-10,y(v)]],'#e6edf0',1);c.fillText(v.toFixed(1),40,y(v)+3)
+ }
+ // 阶段切换和粒子采样各自标注。采样点之间不插值推测液量。
+ for(let i=1;i<frames.length;i++)if(frames[i-1][1]!==frames[i][1])
+  path(c,[[x(i),10],[x(i),h-16]],'#e6edf0',1)
+ for(let sample of item.water)mark(c,[x(indexOfStep(sample.step)),h-8],'#197e93',2.6)
+ path(c,series.map((v,i)=>[x(i),y(v)]),'#146f8e',2)
+ path(c,[[x(current),7],[x(current),h-12]],'#b75d18',1.4);mark(c,[x(current),y(series[current])],'#b75d18',4)
+ c.fillStyle='#833d08';c.textAlign=current>frames.length*.8?'right':'left'
+ c.fillText(series[current].toFixed(2),x(current)+(current>frames.length*.8?-6:6),13)
+}
+function recalc(){
+ const n=$('signal').selectedIndex
+ series=frames.map(f=>{
+  if(n===0)return f[4][2]*1000
+  if(n===1)return Math.max(...f[5].map((q,j)=>Math.abs(q-f[6][j])))*180/Math.PI
+  if(n===2)return Math.hypot(...f[3].map((q,j)=>q-f[2][j]))*1000
+  return f[n+5]
+ })
+ draw()
+}
+function stop(){
+ playing=false;cancelAnimationFrame(animation);txt('play','播放')
+}
+function tick(now){
+ if(!playing)return
+ const progress=(now-stamp)*.001*item.hz*Number($('speed').value)
+ current=indexOfStep(frames[base][0]+progress)
+ draw()
+ if(current===frames.length-1)stop()
+ else animation=requestAnimationFrame(tick)
+}
+function indexOfStep(step){
+ const stride=frames[0][0]-item.start
+ return Math.max(0,Math.min(frames.length-1,Math.round((step-item.start)/stride)-1))
+}
+// 时钟仅用于浏览。显示本帧前后采集步区间，不能把最接近的观测标成严格同步。
+function closest(list,goal,fn){
+ let low=0,high=list.length-1
+ while(low<high){
+  const mid=(low+high)>>1
+  if(fn(list[mid])<goal)low=mid+1
+  else high=mid
+ }
+ if(low && Math.abs(fn(list[low-1])-goal)<Math.abs(fn(list[low])-goal))low--
+ return list[low]
+}
+function hint(entry){txt('videoNote','采集区间　'+entry[1]+' – '+entry[2]+' 步')}
+function videoFollow(element,clock){
+ function update(t){
+  if(media!==element||playing)return
+  const entry=closest(clock,t,f=>f[0])
+  current=indexOfStep((entry[1]+entry[2])/2);hint(entry);draw()
+ }
+ element.onplay=()=>{if(element===media){stop();update(element.currentTime)}}
+ element.ontimeupdate=()=>{if(!element.paused)update(element.currentTime)}
+ element.onended=()=>update(element.currentTime)
+ if(element.requestVideoFrameCallback){
+  function next(now,info){
+   if(element!==media)return
+   if(!element.paused)update(info.mediaTime)
+   element.requestVideoFrameCallback(next)
+  }
+  element.requestVideoFrameCallback(next)
+ }
+ element.onerror=()=>{if(element===media)txt('videoNote','无法读取录像，仍可查看实测轨迹')}
+}
+function seekTo(index){
+ stop();current=Math.max(0,Math.min(frames.length-1,index));draw()
+ if(item.video && item.clock.length){
+  media.pause()
+  const entry=closest(item.clock,frames[current][0],f=>(f[1]+f[2])/2)
+  media.currentTime=entry[0];hint(entry)
+ }
+}
+function show(i){
+ stop()
+ if(media && media.pause)media.pause()
+ item=items[i];frames=item.frames;current=frames.length-1;$('seek').max=current
+ Array.from($('tabs').children).forEach((b,j)=>b.setAttribute('aria-selected',j===i))
+ const row=report.trials[item.attempt-1],proposal=row.proposal
+ $('media').replaceChildren();media=document.createElement(item.video?'video':'img')
+ if(item.video){
+  media.controls=true;media.preload='metadata';media.playsInline=true
+  if(item.image)media.poster=item.image
+  videoFollow(media,item.clock)
+ }else media.alt='本段实测关键帧'
+ if(item.video||item.image){media.src=item.video||item.image;$('media').append(media)}
+ else txt('media','此次仅记录结构化状态')
+ txt('mediaNote',item.video?'实测录像 · 播放时跟随采集区间':item.image?'关键帧':'无图像')
+ txt('videoNote',item.video?'轨迹可独立播放':'')
+ $('raw').href=item.receipt;$('model').href=item.model
+ txt('change','第 '+row.attempt+' 轮　/　'+row.engine.toUpperCase()+'　/　'+(words[item.outcome]||item.outcome))
+ txt('note',proposal.detail);txt('extra','建模假设　'+proposal.spec.assumptions.join('。'))
+ let prediction='',test=row.metrics.prediction_check
+ if(test && row.prediction){
+  const p=row.prediction,force=p.unit==='N',format=n=>force?n.toFixed(3)+' N':(n*100).toFixed(2)+'%'
+  prediction=(force?'弱侧平均夹持力':'两个窗口的最低入杯比例')+'预测 '+format(p.expected)+'，实测 '+format(test.measured)+
+   '，允许差异 '+format(p.tolerance)+'。'+(test.within_tolerance?'本轮在容差内。':'本轮反驳了该近似。')
+ }
+ txt('prediction',prediction)
+ txt('details',JSON.stringify({参数:row.parameters,预测:row.prediction,观测:row.metrics,模型:proposal.spec},null,2))
+ $('stats').replaceChildren()
+ for(const [a,b] of [[rule.unit==='m'?'本轮落点误差':'稳定入杯率',val(row.score)],
+     ['本轮仿真用时',row.simulation_seconds.toFixed(2)+' s'],['本轮实耗',row.wall_seconds.toFixed(1)+' s']]){
+  const div=document.createElement('div'),num=document.createElement('b')
+  div.textContent=a;num.textContent=b;div.append(num);$('stats').append(div)
+ }
+ recalc()
+}
+items.forEach((p,i)=>{
+ const b=document.createElement('button'),d=document.createElement('small'),row=report.trials[p.attempt-1]
+ const params=row.parameters
+ const mode=rule.scene==='pour'?(params.route==='legacy'?'原路线':'优化路线')+' '+params.tilt_deg+'°':
+  (params.compression*1000).toFixed(0)+' mm'
+ b.textContent=(row.role==='repeat'?'复验 '+row.source:'第 '+p.attempt+' 轮')+
+  (report.task==='relay'?' · 段 '+p.leg:' · '+mode)
+ d.textContent=(words[p.outcome]||p.outcome)+(report.task==='relay' && p.leg<3?'':'　'+val(row.score))
+ b.append(d);b.onclick=()=>show(i);$('tabs').append(b)
+})
+$('play').onclick=()=>{
+ if(playing){stop();return}
+ if(media && media.pause){media.pause();txt('videoNote','轨迹独立播放')}
+ base=current===frames.length-1?0:current;stamp=performance.now();playing=true
+ txt('play','暂停');animation=requestAnimationFrame(tick)
+}
+$('curve').onclick=e=>{
+ const span=$('curve').clientWidth-62
+ if(span>0)seekTo(Math.round((e.offsetX-48)/span*(frames.length-1)))
+}
+$('seek').oninput=e=>seekTo(Number(e.target.value))
+$('speed').onchange=()=>{base=current;stamp=performance.now()}
+$('signal').onchange=recalc;$('plane').onchange=draw
+// 只切换面板显示时 window 可能没有 resize 事件。观察固定 CSS 尺寸，位图重建不改变父布局。
+if(window.ResizeObserver){
+ const observer=new ResizeObserver(draw)
+ for(const id of ['map','curve'])observer.observe($(id))
+}
+window.addEventListener('resize',draw)
+if(items.length){
+ show(items.length-1)
+ $('tabs').scrollLeft=$('tabs').scrollWidth
+}else{
+ $('viewer').style.display='none'
+ $('empty').hidden=false
+ const last=report.trials.at(-1)
+ txt('empty','没有完成的物理动作。'+(last?(words[last.outcome]||last.outcome)+'　'+JSON.stringify(last.metrics):''))
+}
+</script>
+</body>
+</html>
